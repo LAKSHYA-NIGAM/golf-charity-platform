@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const { z } = require('zod')
 const { supabase } = require('../config/supabase')
-const { getJwtSecret } = require('../config/jwt')
+const { getJwtSecret, sessionKey } = require('../config/jwt')
 const { authenticate } = require('../middleware/auth')
 const { sendWelcomeEmail } = require('../services/email')
 
@@ -25,8 +25,8 @@ const loginSchema = z.object({
   password: z.string().min(1),
 })
 
-function signToken(userId) {
-  return jwt.sign({ userId }, getJwtSecret(), { expiresIn: JWT_EXPIRES })
+function signToken(userId, passwordHash) {
+  return jwt.sign({ userId, key: sessionKey(passwordHash) }, getJwtSecret(), { expiresIn: JWT_EXPIRES })
 }
 
 // ─── POST /api/auth/register ───
@@ -70,7 +70,7 @@ router.post('/register', async (req, res) => {
     // Send welcome email (non-blocking)
     sendWelcomeEmail(user.email, user.full_name).catch(console.error)
 
-    const token = signToken(user.id)
+    const token = signToken(user.id, passwordHash)
     res.status(201).json({ token, user })
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -102,7 +102,7 @@ router.post('/login', async (req, res) => {
     }
 
     const { password_hash, ...safeUser } = user
-    const token = signToken(user.id)
+    const token = signToken(user.id, password_hash)
 
     res.json({ token, user: safeUser })
   } catch (err) {

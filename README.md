@@ -54,7 +54,8 @@ JWT_SECRET=<output of: openssl rand -hex 64>
 3. Paste and run the full contents of `supabase/migrations/001_initial_schema.sql`
 4. Copy your **Project URL** and **service role key** from Project Settings → API
 5. Paste them into `backend/.env`
-6. Set the admin password: `cd backend && ADMIN_PASSWORD='at least 12 characters' node reset-admin.js`
+6. Set the admin password, at least 12 characters. In Bash, from `backend/`, this keeps it out of your shell history:
+   `read -rsp 'New admin password: ' ADMIN_PASSWORD && export ADMIN_PASSWORD; node reset-admin.js; unset ADMIN_PASSWORD`
 
 > **Demo mode:** If you skip Supabase setup, the backend gracefully returns demo
 > data for all endpoints so you can still browse the UI.

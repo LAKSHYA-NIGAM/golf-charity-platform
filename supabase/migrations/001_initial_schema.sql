@@ -299,7 +299,7 @@ on conflict do nothing;
 
 -- ════════════════════════════════════════════════════════════════
 --  SEED DATA — Admin user
---  No password. Set one with: ADMIN_PASSWORD=... node backend/reset-admin.js
+--  No password. Set one with backend/reset-admin.js, as described in the README
 -- ════════════════════════════════════════════════════════════════
 insert into users (email, password_hash, full_name, role, subscription_status, plan)
 values (

@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken')
 const { supabase } = require('../config/supabase')
-const { getJwtSecret } = require('../config/jwt')
+const { getJwtSecret, sessionKey } = require('../config/jwt')
 
 /**
  * Verify JWT and attach user to request
@@ -16,16 +16,17 @@ async function authenticate(req, res, next) {
     const decoded = jwt.verify(token, getJwtSecret())
 
     // Fetch fresh user data from DB
-    const { data: user, error } = await supabase
+    const { data, error } = await supabase
       .from('users')
-      .select('id, email, full_name, role, subscription_status, plan, charity_id, phone, stripe_customer_id')
+      .select('id, email, full_name, role, subscription_status, plan, charity_id, phone, stripe_customer_id, password_hash')
       .eq('id', decoded.userId)
       .single()
 
-    if (error || !user) {
+    if (error || !data || decoded.key !== sessionKey(data.password_hash)) {
       return res.status(401).json({ message: 'User not found or token invalid' })
     }
 
+    const { password_hash, ...user } = data
     req.user = user
     next()
   } catch (err) {

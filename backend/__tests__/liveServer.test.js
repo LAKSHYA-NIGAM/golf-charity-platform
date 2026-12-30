@@ -3,10 +3,11 @@
  * Stripe signatures are generated and checked locally; nothing leaves this machine.
  */
 const http = require('http')
+const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 
 const WEBHOOK_SECRET = 'whsec_test'
-const user = { id: 'u1', stripe_customer_id: 'cus_1', email: 'a@example.com', full_name: 'A', role: 'admin' }
+const user = { id: 'u1', stripe_customer_id: 'cus_1', email: 'a@example.com', full_name: 'A', role: 'admin', password_hash: bcrypt.hashSync('old-password', 4) }
 let updates
 
 function fakeSupabase() {
@@ -44,6 +45,14 @@ const event = JSON.stringify({
 
 const sign = (payload, secret) =>
   require('stripe')('sk_test_x').webhooks.generateTestHeaderString({ payload, secret })
+
+const login = (url, password) => fetch(`${url}/api/auth/login`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: user.email, password }),
+})
+
+const me = (url, token) => fetch(`${url}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
 
 const post = (url, body, signature) => fetch(`${url}/api/webhooks/stripe`, {
   method: 'POST',
@@ -104,9 +113,10 @@ describe('live mode', () => {
     running = await start({ JWT_SECRET: 'test-only' })
     const { stripe } = require('../config/stripe')
     const create = jest.spyOn(stripe.billingPortal.sessions, 'create').mockResolvedValue({ url: 'https://portal' })
+    const { token } = await (await login(running.url, 'old-password')).json()
     const res = await fetch(`${running.url}/api/subscriptions/portal`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${jwt.sign({ userId: 'u1' }, 'test-only')}` },
+      headers: { Authorization: `Bearer ${token}` },
     })
     expect(res.status).toBe(200)
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_1' }))
@@ -114,11 +124,40 @@ describe('live mode', () => {
 
   test('tokens signed with the published fallback secret are refused', async () => {
     running = await start({ JWT_SECRET: 'test-only' })
-    const me = (secret) => fetch(`${running.url}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${jwt.sign({ userId: 'u1' }, secret)}` },
-    })
-    expect((await me('dev-secret-change-in-production')).status).toBe(401)
-    expect((await me('test-only')).status).toBe(200)
+    const { token } = await (await login(running.url, 'old-password')).json()
+    const { iat, exp, ...claims } = jwt.decode(token)
+    expect((await me(running.url, jwt.sign(claims, 'dev-secret-change-in-production'))).status).toBe(401)
+    expect((await me(running.url, jwt.sign(claims, 'test-only'))).status).toBe(200)
+  })
+
+  test('changing the password ends every earlier session', async () => {
+    running = await start({ JWT_SECRET: 'test-only' })
+    const { token } = await (await login(running.url, 'old-password')).json()
+    expect((await me(running.url, token)).status).toBe(200)
+
+    const previous = user.password_hash
+    user.password_hash = bcrypt.hashSync('new-password', 4)
+    try {
+      expect((await me(running.url, token)).status).toBe(401)
+      expect((await login(running.url, 'old-password')).status).toBe(401)
+      const fresh = await (await login(running.url, 'new-password')).json()
+      expect((await me(running.url, fresh.token)).status).toBe(200)
+    } finally {
+      user.password_hash = previous
+    }
+  })
+
+  test('tokens issued before this check existed are refused', async () => {
+    running = await start({ JWT_SECRET: 'test-only' })
+    expect((await me(running.url, jwt.sign({ userId: 'u1' }, 'test-only'))).status).toBe(401)
+  })
+
+  test('the password hash and session claim never leave the server', async () => {
+    running = await start({ JWT_SECRET: 'test-only' })
+    const body = await (await login(running.url, 'old-password')).json()
+    const profile = await (await me(running.url, body.token)).text()
+    expect(JSON.stringify(body.user) + profile).not.toContain('password')
+    expect(JSON.stringify(jwt.decode(body.token))).not.toContain(user.password_hash)
   })
 
   test.each(['', 'dev-secret-change-in-production', 'replace-with-a-long-random-secret-at-least-64-chars'])(
