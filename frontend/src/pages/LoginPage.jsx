@@ -104,13 +104,6 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
-
-        {/* Demo credentials */}
-        <div style={{ marginTop: 24, padding: '14px 16px', borderRadius: 10, background: 'rgba(45,140,45,0.06)', border: '1px solid rgba(45,140,45,0.12)' }}>
-          <p style={{ color: 'rgba(247,243,236,0.35)', fontSize: 12, fontFamily: '"DM Mono"', textAlign: 'center' }}>
-            DEMO: admin@greenheart.io / admin123
-          </p>
-        </div>
       </motion.div>
     </div>
   )
