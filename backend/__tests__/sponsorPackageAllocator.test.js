@@ -1,5 +1,4 @@
 const assert = require('assert');
-const test = require('node:test');
 const { allocateSponsorship } = require('../services/sponsorPackageAllocator');
 
 test('allocateSponsorship: allocates available Eagle tier package with team slots', () => {

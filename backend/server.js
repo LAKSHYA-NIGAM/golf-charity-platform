@@ -15,6 +15,7 @@ const morgan = require('morgan')
 const rateLimit = require('express-rate-limit')
 
 const { isConfigured } = require('./config/supabase')
+const { getJwtSecret } = require('./config/jwt')
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -54,6 +55,13 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }))
 
+// ─── Stripe Webhook ───
+// The signature covers the raw body, so this must come before the JSON parser.
+if (isConfigured) {
+  getJwtSecret() // Fail at startup rather than at the first login
+  app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks'))
+}
+
 // ─── Body Parsing ───
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true }))
@@ -80,10 +88,6 @@ app.use('/api/auth/', authLimiter)
 if (isConfigured) {
   // ═══ LIVE MODE ═══
   console.log('🟢 Starting in LIVE mode (Supabase connected)')
-
-  // Stripe Webhook needs raw body — mount BEFORE json parser
-  const webhookRoutes = require('./routes/webhooks')
-  app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), webhookRoutes)
 
   // Route imports
   const authRoutes = require('./routes/auth')

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken')
 const { supabase } = require('../config/supabase')
+const { getJwtSecret } = require('../config/jwt')
 
 /**
  * Verify JWT and attach user to request
@@ -12,7 +13,7 @@ async function authenticate(req, res, next) {
     }
 
     const token = authHeader.slice(7)
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret-change-in-production')
+    const decoded = jwt.verify(token, getJwtSecret())
 
     // Fetch fresh user data from DB
     const { data: user, error } = await supabase

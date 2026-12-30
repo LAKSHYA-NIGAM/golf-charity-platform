@@ -3,11 +3,11 @@ const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const { z } = require('zod')
 const { supabase } = require('../config/supabase')
+const { getJwtSecret } = require('../config/jwt')
 const { authenticate } = require('../middleware/auth')
 const { sendWelcomeEmail } = require('../services/email')
 
 const router = express.Router()
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production'
 const JWT_EXPIRES = '7d'
 
 // ─── Validation schemas ───
@@ -26,7 +26,7 @@ const loginSchema = z.object({
 })
 
 function signToken(userId) {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
+  return jwt.sign({ userId }, getJwtSecret(), { expiresIn: JWT_EXPIRES })
 }
 
 // ─── POST /api/auth/register ───

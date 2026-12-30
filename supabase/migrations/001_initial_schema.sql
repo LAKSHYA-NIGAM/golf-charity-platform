@@ -299,12 +299,12 @@ on conflict do nothing;
 
 -- ════════════════════════════════════════════════════════════════
 --  SEED DATA — Admin user
---  Password: admin123 (bcrypt hash — change immediately in prod!)
+--  No password. Set one with: ADMIN_PASSWORD=... node backend/reset-admin.js
 -- ════════════════════════════════════════════════════════════════
 insert into users (email, password_hash, full_name, role, subscription_status, plan)
 values (
   'admin@greenheart.io',
-  '$2a$12$B/FbGCRe/tpX.upF7J0heunGeosZWjHR8jw7xk51MGSTgrDWJ4zr.',  -- admin123
+  '!',  -- not a valid hash, so login fails until backend/reset-admin.js sets a password
   'GreenHeart Admin',
   'admin',
   'active',

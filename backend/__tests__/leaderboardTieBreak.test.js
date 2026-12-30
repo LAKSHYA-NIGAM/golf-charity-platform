@@ -1,5 +1,4 @@
 const assert = require('assert');
-const test = require('node:test');
 const { rankLeaderboard } = require('../services/leaderboardTieBreak');
 
 test('rankLeaderboard: distinct scores ranked in ascending order', () => {
