@@ -10,11 +10,14 @@ router.post('/', async (req, res) => {
   const sig = req.headers['stripe-signature']
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
+  if (!webhookSecret) {
+    console.error('STRIPE_WEBHOOK_SECRET is not set, so events cannot be verified')
+    return res.status(500).json({ error: 'Webhook is not configured' })
+  }
+
   let event
   try {
-    event = webhookSecret
-      ? stripe.webhooks.constructEvent(req.body, sig, webhookSecret)
-      : JSON.parse(req.body.toString())
+    event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret)
   } catch (err) {
     console.error('Webhook signature error:', err.message)
     return res.status(400).send(`Webhook Error: ${err.message}`)

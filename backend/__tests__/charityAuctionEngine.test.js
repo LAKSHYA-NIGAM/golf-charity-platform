@@ -1,5 +1,4 @@
 const assert = require('assert');
-const test = require('node:test');
 const { processBid } = require('../services/charityAuctionEngine');
 
 test('processBid: places opening bid when no bids exist', () => {

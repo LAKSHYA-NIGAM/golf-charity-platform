@@ -79,7 +79,8 @@ const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const router = express.Router()
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret'
+// Demo tokens only open the sample data above, so a new key on each start is enough.
+const JWT_SECRET = process.env.JWT_SECRET || require('crypto').randomBytes(32).toString('hex')
 
 let demoSession = null // Track logged-in demo user
 

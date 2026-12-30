@@ -43,7 +43,7 @@ cp frontend/.env.example frontend/.env
 Open `backend/.env` and set at minimum:
 
 ```env
-JWT_SECRET=any-long-random-string-here
+JWT_SECRET=<output of: openssl rand -hex 64>
 # Everything else can stay as placeholders for local testing
 ```
 
@@ -54,6 +54,8 @@ JWT_SECRET=any-long-random-string-here
 3. Paste and run the full contents of `supabase/migrations/001_initial_schema.sql`
 4. Copy your **Project URL** and **service role key** from Project Settings → API
 5. Paste them into `backend/.env`
+6. Set the admin password, at least 12 characters. In Bash, from `backend/`, this keeps it out of your shell history:
+   `read -rsp 'New admin password: ' ADMIN_PASSWORD && export ADMIN_PASSWORD; node reset-admin.js; unset ADMIN_PASSWORD`
 
 > **Demo mode:** If you skip Supabase setup, the backend gracefully returns demo
 > data for all endpoints so you can still browse the UI.
@@ -74,7 +76,7 @@ npm run dev
 
 | Role        | Email                  | Password  |
 |-------------|------------------------|-----------|
-| Admin       | admin@greenheart.io    | admin123  |
+| Admin       | admin@greenheart.io    | The one you set in step 4 (`admin123` in demo mode) |
 | Subscriber  | (register a new account) |          |
 
 ---
