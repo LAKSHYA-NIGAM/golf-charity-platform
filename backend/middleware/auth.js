@@ -18,7 +18,7 @@ async function authenticate(req, res, next) {
     // Fetch fresh user data from DB
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, email, full_name, role, subscription_status, plan, charity_id, phone')
+      .select('id, email, full_name, role, subscription_status, plan, charity_id, phone, stripe_customer_id')
       .eq('id', decoded.userId)
       .single()
 

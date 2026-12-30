@@ -6,15 +6,17 @@ const http = require('http')
 const jwt = require('jsonwebtoken')
 
 const WEBHOOK_SECRET = 'whsec_test'
-const user = { id: 'u1', email: 'a@example.com', full_name: 'A', role: 'admin' }
+const user = { id: 'u1', stripe_customer_id: 'cus_1', email: 'a@example.com', full_name: 'A', role: 'admin' }
 let updates
 
 function fakeSupabase() {
   const from = (table) => {
+    let columns = ''
+    const pick = (row) => columns === '*' ? row : Object.fromEntries(Object.entries(row).filter(([k]) => columns.includes(k)))
     const query = {
-      select: () => query,
+      select: (list) => { columns = list; return query },
       eq: () => query,
-      single: async () => ({ data: table === 'users' ? user : null, error: null }),
+      single: async () => ({ data: table === 'users' ? pick(user) : null, error: null }),
       update: (values) => { updates.push({ table, values }); return query },
     }
     return query
@@ -96,6 +98,18 @@ describe('live mode', () => {
     })
     expect(res.status).toBe(400)
     expect((await res.json()).message).toBe('Invalid credentials format')
+  })
+
+  test('the billing portal opens for the stored Stripe customer', async () => {
+    running = await start({ JWT_SECRET: 'test-only' })
+    const { stripe } = require('../config/stripe')
+    const create = jest.spyOn(stripe.billingPortal.sessions, 'create').mockResolvedValue({ url: 'https://portal' })
+    const res = await fetch(`${running.url}/api/subscriptions/portal`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwt.sign({ userId: 'u1' }, 'test-only')}` },
+    })
+    expect(res.status).toBe(200)
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_1' }))
   })
 
   test('tokens signed with the published fallback secret are refused', async () => {
